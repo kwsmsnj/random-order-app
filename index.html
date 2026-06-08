@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ランダム順番決め</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: #f4f7fb;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: white;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 24px;
+      color: #1f4e79;
+      font-size: 2rem;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #cfd8e3;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .add-btn {
+      background: #2f80ed;
+      color: white;
+    }
+
+    .add-btn:hover {
+      background: #1f6fd6;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .shuffle-btn {
+      flex: 1;
+      background: #27ae60;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      padding: 14px;
+    }
+
+    .shuffle-btn:hover {
+      background: #1f944f;
+    }
+
+    .reset-btn {
+      background: #f39c12;
+      color: white;
+      font-weight: bold;
+      padding: 14px 18px;
+    }
+
+    .reset-btn:hover {
+      background: #d68910;
+    }
+
+    .member-list {
+      margin-top: 10px;
+    }
+
+    .member-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: #eef4fb;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    .member-input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #cfd8e3;
+      border-radius: 8px;
+      font-size: 16px;
+      background: white;
+    }
+
+    .delete-btn {
+      background: #e74c3c;
+      color: white;
+      padding: 10px 14px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .delete-btn:hover {
+      background: #cf3e2f;
+    }
+
+    .result {
+      margin-top: 28px;
+      padding: 20px;
+      background: #f8fbff;
+      border-radius: 16px;
+      border: 2px dashed #b8d4f5;
+    }
+
+    .result h2 {
+      margin-top: 0;
+      color: #1f4e79;
+      text-align: center;
+    }
+
+    .result-item {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 14px 0;
+      text-align: center;
+      color: #222;
+    }
+
+    .result-message {
+      text-align: center;
+      color: #666;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px;
+      }
+
+      .input-area {
+        flex-direction: column;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+
+      .member-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .delete-btn {
+        width: 100%;
+      }
+
+      .result-item {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>🎲 ランダム順番決め</h1>
+
+    <div class="input-area">
+      <input type="text" id="nameInput" placeholder="名前を入力" />
+      <button class="add-btn" onclick="addMember()">追加</button>
+    </div>
+
+    <div class="member-list" id="memberList"></div>
+
+    <div class="button-group">
+      <button class="shuffle-btn" onclick="shuffleMembers()">
+        順番を決める
+      </button>
+
+      <button class="reset-btn" onclick="resetResult()">
+        リセット
+      </button>
+    </div>
+
+    <div class="result" id="resultArea">
+      <h2>結果</h2>
+      <p class="result-message">
+        ボタンを押すと順番が表示されます
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // 初期メンバー
+    let members = ["Aさん", "Bさん", "Cさん"];
+
+    // メンバー一覧表示
+    function renderMembers() {
+      const memberList = document.getElementById("memberList");
+      memberList.innerHTML = "";
+
+      members.forEach((member, index) => {
+        const item = document.createElement("div");
+        item.className = "member-item";
+
+        item.innerHTML = `
+          <input
+            type="text"
+            class="member-input"
+            value="${member}"
+            onchange="updateMember(${index}, this.value)"
+          />
+
+          <button class="delete-btn" onclick="removeMember(${index})">
+            削除
+          </button>
+        `;
+
+        memberList.appendChild(item);
+      });
+    }
+
+    // メンバー追加
+    function addMember() {
+      const input = document.getElementById("nameInput");
+      const name = input.value.trim();
+
+      if (name === "") {
+        alert("名前を入力してください");
+        return;
+      }
+
+      members.push(name);
+      input.value = "";
+      renderMembers();
+    }
+
+    // 名前変更
+    function updateMember(index, value) {
+      members[index] = value.trim() || `参加者${index + 1}`;
+    }
+
+    // Enterキー対応
+    document.getElementById("nameInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        addMember();
+      }
+    });
+
+    // メンバー削除
+    function removeMember(index) {
+      members.splice(index, 1);
+      renderMembers();
+    }
+
+    // Fisher-Yates シャッフル
+    function shuffleArray(array) {
+      const result = [...array];
+
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+
+      return result;
+    }
+
+    // 順番決定
+    function shuffleMembers() {
+      // 入力欄の最新値を取得
+      const inputs = document.querySelectorAll(".member-input");
+
+      members = Array.from(inputs)
+        .map(input => input.value.trim())
+        .filter(name => name !== "");
+
+      if (members.length < 2) {
+        alert("2人以上入力してください");
+        return;
+      }
+
+      const shuffled = shuffleArray(members);
+
+      const resultArea = document.getElementById("resultArea");
+
+      let html = "<h2>🎉 結果発表 🎉</h2>";
+
+      shuffled.forEach((name, index) => {
+        html += `
+          <div class="result-item">
+            【${index + 1}番】${name}
+          </div>
+        `;
+      });
+
+      resultArea.innerHTML = html;
+
+      // 表示を更新
+      renderMembers();
+    }
+
+    // リセット
+    function resetResult() {
+      const resultArea = document.getElementById("resultArea");
+
+      resultArea.innerHTML = `
+        <h2>結果</h2>
+        <p class="result-message">
+          ボタンを押すと順番が表示されます
+        </p>
+      `;
+    }
+
+    // 初期表示
+    renderMembers();
+  </script>
+</body>
+</html>
